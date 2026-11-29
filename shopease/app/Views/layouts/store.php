@@ -1,5 +1,10 @@
 <?php
+use App\Models\UserModel;
+
 $navigation = ['home' => 'Beranda', 'catalog' => 'Katalog', 'about' => 'Tentang', 'contact' => 'Kontak'];
+$session = session();
+$role = $session->get('role');
+$signedIn = $session->get('isLoggedIn') === true && in_array($role, UserModel::ROLES, true);
 ?>
 <!doctype html>
 <html lang="id">
@@ -37,6 +42,28 @@ $navigation = ['home' => 'Beranda', 'catalog' => 'Katalog', 'about' => 'Tentang'
                             </a>
                         </li>
                     <?php endforeach ?>
+                </ul>
+                <ul class="navbar-nav account-navigation">
+                    <?php if ($signedIn): ?>
+                        <li class="nav-item">
+                            <a class="nav-link<?= $page === 'account' ? ' active' : '' ?>"
+                               href="<?= esc(url_to('account-' . $role), 'attr') ?>"<?= $page === 'account' ? ' aria-current="page"' : '' ?>>Akun</a>
+                        </li>
+                        <li class="nav-item">
+                            <form method="post" action="<?= esc(url_to('logout'), 'attr') ?>">
+                                <?= csrf_field() ?>
+                                <button class="nav-link" type="submit">Keluar</button>
+                            </form>
+                        </li>
+                    <?php else: ?>
+                        <li class="nav-item">
+                            <a class="nav-link<?= $page === 'login' ? ' active' : '' ?>"
+                               href="<?= esc(url_to('login'), 'attr') ?>"<?= $page === 'login' ? ' aria-current="page"' : '' ?>>Masuk</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn store-button" href="<?= esc(url_to('register'), 'attr') ?>"<?= $page === 'register' ? ' aria-current="page"' : '' ?>>Daftar</a>
+                        </li>
+                    <?php endif ?>
                 </ul>
             </div>
         </div>
