@@ -60,6 +60,18 @@ a:focus-visible, button:focus-visible {
 
 .site-header .navbar-nav { gap: 4px; }
 
+.site-header .account-navigation { margin-inline-start: .75rem; }
+
+.site-header .account-navigation .store-button { min-height: 44px; }
+
+@media (max-width: 767.98px) {
+    .site-header .account-navigation {
+        margin: .5rem 0;
+        padding-top: .5rem;
+        border-top: 1px solid var(--line);
+    }
+}
+
 .site-header .nav-link {
     padding: 9px 15px;
     border-radius: 8px;
@@ -148,6 +160,52 @@ a:focus-visible, button:focus-visible {
 }
 
 .store-button span { font-size: 1.15rem; }
+
+.auth-shell { padding-top: clamp(24px, 6vw, 72px); }
+
+.auth-panel {
+    max-width: 480px;
+    margin-inline: auto;
+    padding: clamp(18px, 5vw, 40px);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--pine);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.auth-panel-wide { max-width: 620px; }
+
+.auth-panel h1 {
+    margin-bottom: 24px;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    font-weight: 780;
+    letter-spacing: -.055em;
+}
+
+.auth-panel .form-label { font-weight: 650; }
+
+.auth-panel .form-control {
+    min-height: 44px;
+    border-color: #9cab9d;
+    background: var(--paper);
+}
+
+.auth-panel .form-control:focus {
+    border-color: var(--pine);
+    box-shadow: 0 0 0 .2rem rgb(6 68 63 / .18);
+}
+
+.auth-optional { color: var(--muted); font-weight: 400; }
+
+.auth-switch {
+    margin: 24px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+.auth-switch a { color: var(--pine); font-weight: 700; }
+
+.auth-details { overflow-wrap: anywhere; }
 
 .hero-visual {
     align-self: center;
