@@ -30,10 +30,10 @@
 # DATABASE
 #--------------------------------------------------------------------
 
-# database.default.hostname = localhost
-# database.default.database = ci4
-# database.default.username = root
-# database.default.password = root
+# database.default.hostname = 127.0.0.1
+# database.default.database = db_shopease
+# database.default.username = shopease
+# database.default.password = 'GANTI_DENGAN_SANDI_MYSQL_LOKAL'
 # database.default.DBDriver = MySQLi
 # database.default.DBPrefix =
 # database.default.port = 3306
