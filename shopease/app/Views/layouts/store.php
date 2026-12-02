@@ -80,7 +80,7 @@ $signedIn = $session->get('isLoggedIn') === true && in_array($role, UserModel::R
 <footer class="site-footer">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
         <span class="footer-brand">ShopEase</span>
-        <span>Katalog demo · Praktikum PBKK</span>
+        <span>Praktikum PBKK</span>
     </div>
 </footer>
 </body>

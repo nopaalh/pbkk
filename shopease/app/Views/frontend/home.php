@@ -17,6 +17,7 @@
                 'frame' => 'top-left',
                 'description' => 'Headphone, tas kuning, dan jam tangan di atas panggung hijau',
                 'eager' => true,
+                'photoUrl' => null,
             ]) ?>
         </div>
     </section>
@@ -47,11 +48,6 @@
             <a class="text-link" href="<?= esc(url_to('catalog'), 'attr') ?>">Lihat semua produk</a>
         </div>
         <?= view('components/product_grid', ['products' => $latest, 'categories' => $categories, 'emptyMessage' => 'Belum ada produk terbaru.']) ?>
-    </section>
-
-    <section class="store-section" aria-labelledby="bestsellers-title">
-        <h2 id="bestsellers-title">Produk terlaris</h2>
-        <?= view('components/product_grid', ['products' => $bestsellers, 'categories' => $categories, 'emptyMessage' => 'Belum ada produk terlaris.']) ?>
     </section>
 </div>
 

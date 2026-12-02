@@ -4,29 +4,18 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use Config\DemoCatalog;
+use App\Models\CategoryModel;
+use App\Models\ProductModel;
 
 final class HomeController extends BaseController
 {
     public function index(): string
     {
-        $catalog = config(DemoCatalog::class);
-        $latest = $catalog->products;
-        $bestsellers = $catalog->products;
-
-        usort($latest, static fn (array $a, array $b): int =>
-            strcmp($b['addedOn'], $a['addedOn']) ?: strcasecmp($a['name'], $b['name'])
-        );
-        usort($bestsellers, static fn (array $a, array $b): int =>
-            ($b['sold'] <=> $a['sold']) ?: strcasecmp($a['name'], $b['name'])
-        );
-
         return view('frontend/home', [
             'page' => 'home',
             'title' => 'Beranda',
-            'categories' => $catalog->categories,
-            'latest' => array_slice($latest, 0, 3),
-            'bestsellers' => array_slice($bestsellers, 0, 3),
+            'categories' => model(CategoryModel::class)->catalogCategories(),
+            'latest' => model(ProductModel::class)->catalogProducts(3),
         ]);
     }
 
