@@ -2,15 +2,20 @@
 
 declare(strict_types=1);
 
-use CodeIgniter\Config\Factories;
+use App\Database\Seeds\ProductCatalogSeeder;
+use App\Models\CategoryModel;
+use App\Models\ProductModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
-use Config\DemoCatalog;
 
 final class CatalogPagesTest extends CIUnitTestCase
 {
+    use DatabaseTestTrait;
     use FeatureTestTrait;
+
+    protected $namespace = 'App';
 
     public function testDeclaredPagesAndUnknownUrl(): void
     {
@@ -39,6 +44,7 @@ final class CatalogPagesTest extends CIUnitTestCase
 
     public function testCategoryLinksMatchCatalogSections(): void
     {
+        $this->seed(ProductCatalogSeeder::class);
         $home = $this->parse($this->get('/')->getBody());
         $catalog = $this->parse($this->get('/katalog')->getBody());
 
@@ -56,52 +62,57 @@ final class CatalogPagesTest extends CIUnitTestCase
         }
     }
 
-    public function testFeaturedProductsMatchCatalogAndFollowRankings(): void
+    public function testLatestProductsMatchCatalogAndSeederCanRunTwice(): void
     {
+        $this->seed(ProductCatalogSeeder::class);
         $home = $this->parse($this->get('/')->getBody());
         $catalog = $this->parse($this->get('/katalog')->getBody());
 
         $latest = $this->readCards($home, '//section[@aria-labelledby="latest-title"]');
-        $bestsellers = $this->readCards($home, '//section[@aria-labelledby="bestsellers-title"]');
         $all = $this->readCards($catalog, '//main');
 
         $this->assertSame(['headphone-studio', 'tote-kanvas', 'jam-tempo'], array_keys($latest));
-        $this->assertSame(['tote-kanvas', 'speaker-mini', 'kacamata-senja'], array_keys($bestsellers));
+        $this->assertSame(0, $home->query('//section[@aria-labelledby="bestsellers-title"]')->length);
+        $this->seed(ProductCatalogSeeder::class);
+        $this->assertSame(7, model(ProductModel::class)->countAllResults());
         $this->assertCount(7, $all);
-        foreach ($latest + $bestsellers as $id => $label) {
+        foreach ($latest as $id => $label) {
             $this->assertSame($label, $all[$id]);
         }
     }
 
     public function testEqualRankUsesNameAndMissingFileGetsLocalPlaceholder(): void
     {
-        $catalog = new DemoCatalog();
-        $product = $catalog->products[0];
-        $catalog->products = [
-            ['id' => 'z', 'name' => 'Zeta', 'image' => 'tidak-ada.png'] + $product,
-            ['id' => 'a', 'name' => 'Alfa', 'image' => null] + $product,
-        ];
-        Factories::injectMock('config', DemoCatalog::class, $catalog);
+        $category = model(CategoryModel::class)->insert(['name' => 'Gawai', 'slug' => 'gawai']);
+        $base = ['id_category' => $category, 'price' => 1500, 'stock' => 0, 'status' => ProductModel::AVAILABLE];
+        $products = model(ProductModel::class);
+        $z = $products->insert(['slug' => 'z', 'name' => 'Zeta'] + $base);
+        $a = $products->insert(['slug' => 'a', 'name' => 'Alfa'] + $base);
+        $this->db->table('products')->whereIn('id_product', [$z, $a])->update(['created_at' => '2026-11-29 00:00:00']);
+        $this->db->table('product_images')->insert([
+            'id_product' => $z,
+            'filename' => 'tidak-ada.png',
+            'demo_frame' => 'top-left',
+            'is_primary' => 1,
+        ]);
 
         $response = $this->get('/');
         $page = $this->parse($response->getBody());
         $this->assertSame(['a', 'z'], array_keys($this->readCards($page, '//section[@aria-labelledby="latest-title"]')));
-        $this->assertSame(['a', 'z'], array_keys($this->readCards($page, '//section[@aria-labelledby="bestsellers-title"]')));
-        $this->assertSame(4, $page->query('//article//img[contains(@src, "/placeholder.svg")]')->length);
+        $this->assertSame(2, $page->query('//article//img[contains(@src, "/placeholder.svg")]')->length);
+        $response->assertSee('Habis');
+        $products->update($a, ['status' => ProductModel::UNAVAILABLE]);
+        $this->get('/katalog')->assertDontSee('Alfa');
+        $this->get('/')->assertDontSee('Alfa');
     }
 
     public function testEmptyGroupsAndCategoriesKeepNavigation(): void
     {
-        $catalog = new DemoCatalog();
-        $catalog->products = [];
-        Factories::injectMock('config', DemoCatalog::class, $catalog);
-
-        $home = $this->get('/');
-        $home->assertSee('Belum ada produk terbaru.');
-        $home->assertSee('Belum ada produk terlaris.');
+        model(CategoryModel::class)->insert(['name' => 'Gawai', 'slug' => 'gawai']);
+        $this->get('/')->assertSee('Belum ada produk terbaru.');
         $this->get('/katalog')->assertSee('Belum ada produk dalam kategori ini.');
 
-        $catalog->categories = [];
+        $this->db->table('categories')->emptyTable();
         $this->get('/')->assertSee('Belum ada kategori yang tersedia.');
         $emptyCatalog = $this->get('/katalog');
         $emptyCatalog->assertSee('Belum ada kategori di katalog.');

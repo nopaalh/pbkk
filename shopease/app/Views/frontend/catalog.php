@@ -4,7 +4,7 @@
 <div class="container">
     <header class="page-intro">
         <h1>Katalog</h1>
-        <p>Jelajahi pilihan produk ShopEase berdasarkan kategori. Harga dan produk yang ditampilkan adalah data demo.</p>
+        <p>Jelajahi pilihan produk ShopEase berdasarkan kategori.</p>
         <?php if ($categories !== []): ?>
             <nav class="category-jumps" aria-label="Kategori katalog">
                 <?php foreach ($categories as $slug => $category): ?>

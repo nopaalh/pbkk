@@ -397,3 +397,42 @@ a:focus-visible, button:focus-visible {
     .hero h1 { font-size: clamp(2.55rem, 10.6vw, 4rem); }
     .hero p { margin: 16px 0 20px; }
 }
+
+.management { padding-block: clamp(28px, 5vw, 58px); }
+.management-header h1 { margin: 1rem 0; }
+.management-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-block: 1px solid #cdd7cb;
+    margin-block: 1.25rem 1.5rem;
+}
+.management-summary div { padding: 1rem; }
+.management-summary div + div { border-inline-start: 1px solid #cdd7cb; }
+.management-summary dd { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.management-summary dt { font-weight: 500; }
+.management-form { max-width: 48rem; }
+.management-list li { padding: 1rem 0; border-block-start: 1px solid #cdd7cb; }
+.management-list li > div:first-child { min-width: 0; }
+.management-table th:first-child { min-width: 9rem; max-width: 22rem; }
+.management-gallery:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem;
+    max-width: 54rem;
+}
+.management-gallery > li {
+    overflow: hidden;
+    border: 1px solid #cdd7cb;
+    border-radius: .625rem;
+    background: white;
+}
+#photo-preview img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+#photo-preview span { display: block; padding: .5rem; overflow-wrap: anywhere; }
+.management .pagination a, .management .pagination .active { padding: .45rem .65rem; }
+.management .pagination .active { font-weight: 700; }
+
+@media (max-width: 575.98px) {
+    .management-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .management-summary div:nth-child(3) { border-inline-start: 0; }
+    .management-summary div:nth-child(n+3) { border-block-start: 1px solid #cdd7cb; }
+}

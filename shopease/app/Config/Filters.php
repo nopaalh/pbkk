@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\AuthFilter;
+use App\Filters\ProductUploadSizeFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -28,6 +29,7 @@ class Filters extends BaseFilters
     public array $aliases = [
         'auth'          => AuthFilter::class,
         'csrf'          => CSRF::class,
+        'productUploadSize' => ProductUploadSizeFilter::class,
         'toolbar'       => DebugToolbar::class,
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
@@ -97,7 +99,8 @@ class Filters extends BaseFilters
      *
      * @var array<string, list<string>>
      */
-    public array $methods = ['POST' => ['csrf']];
+    // PHP discards oversized multipart bodies, including their CSRF token.
+    public array $methods = ['POST' => ['productUploadSize', 'csrf']];
 
     /**
      * List of filter aliases that should run on any

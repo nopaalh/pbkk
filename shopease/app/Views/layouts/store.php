@@ -17,6 +17,9 @@ $signedIn = $session->get('isLoggedIn') === true && in_array($role, UserModel::R
     <link rel="stylesheet" href="<?= esc(base_url('assets/shop.css'), 'attr') ?>">
     <script defer src="<?= esc(base_url('assets/bootstrap/bootstrap.bundle.min.js'), 'attr') ?>"></script>
     <script defer src="<?= esc(base_url('assets/images.js'), 'attr') ?>"></script>
+    <?php if ($page === 'management'): ?>
+        <script defer src="<?= esc(base_url('assets/product-management.js'), 'attr') ?>"></script>
+    <?php endif ?>
 </head>
 <body>
 <a class="skip-link" href="#main">Lewati ke konten</a>
@@ -77,7 +80,7 @@ $signedIn = $session->get('isLoggedIn') === true && in_array($role, UserModel::R
 <footer class="site-footer">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
         <span class="footer-brand">ShopEase</span>
-        <span>Katalog demo · Praktikum PBKK</span>
+        <span>Praktikum PBKK</span>
     </div>
 </footer>
 </body>
