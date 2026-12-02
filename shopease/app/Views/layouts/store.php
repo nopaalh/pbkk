@@ -17,6 +17,9 @@ $signedIn = $session->get('isLoggedIn') === true && in_array($role, UserModel::R
     <link rel="stylesheet" href="<?= esc(base_url('assets/shop.css'), 'attr') ?>">
     <script defer src="<?= esc(base_url('assets/bootstrap/bootstrap.bundle.min.js'), 'attr') ?>"></script>
     <script defer src="<?= esc(base_url('assets/images.js'), 'attr') ?>"></script>
+    <?php if ($page === 'management'): ?>
+        <script defer src="<?= esc(base_url('assets/product-management.js'), 'attr') ?>"></script>
+    <?php endif ?>
 </head>
 <body>
 <a class="skip-link" href="#main">Lewati ke konten</a>
