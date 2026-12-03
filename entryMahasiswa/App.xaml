@@ -1,7 +1,7 @@
 <Application x:Class="StudentRegistrationApp.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
         <SolidColorBrush x:Key="PrimaryBrush" Color="#4F46E5" />
         <SolidColorBrush x:Key="PageBrush" Color="#F4F6FB" />
