@@ -55,6 +55,9 @@ public sealed class MainViewModel : BaseViewModel
 
         SaveCommand = new RelayCommand(_ => _ = SaveAsync(), _ => !IsBusy);
         EditCommand = new RelayCommand(parameter => BeginEdit(parameter as Student), parameter => parameter is Student);
+        DeleteCommand = new RelayCommand(
+            parameter => _ = DeleteAsync(parameter as Student),
+            parameter => parameter is Student && !IsBusy);
         ResetCommand = new RelayCommand(_ => ResetForm());
         RefreshCommand = new RelayCommand(_ => _ = RefreshAsync(), _ => !IsBusy);
 
@@ -77,6 +80,8 @@ public sealed class MainViewModel : BaseViewModel
     public ICommand SaveCommand { get; }
 
     public ICommand EditCommand { get; }
+
+    public ICommand DeleteCommand { get; }
 
     public ICommand ResetCommand { get; }
 
@@ -389,6 +394,74 @@ public sealed class MainViewModel : BaseViewModel
     }
 
     /// <summary>
+    /// Menghapus data setelah konfirmasi pengguna.
+    /// </summary>
+    public async Task DeleteAsync(Student? student)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        student ??= SelectedStudent;
+
+        if (student is null)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            var confirmed = await _dialogs.ConfirmAsync(
+                $"Hapus data mahasiswa {student.Nama} ({student.Nim})?",
+                "Konfirmasi Hapus");
+
+            if (!confirmed)
+            {
+                return;
+            }
+
+            var affected = await _repository.DeleteAsync(student.Id);
+
+            if (affected == 0)
+            {
+                await _dialogs.ShowWarningAsync(
+                    "Data mahasiswa tidak ditemukan di database, mungkin sudah dihapus. " +
+                    "Daftar akan disinkronkan ulang.",
+                    "Data Tidak Ditemukan");
+
+                RemoveStudent(student.Id);
+                await LoadStudentsCoreAsync(showError: false);
+                ResetForm();
+                return;
+            }
+
+            var wasEditing = EditingId == student.Id;
+            RemoveStudent(student.Id);
+            MarkConnected();
+            await _dialogs.ShowInformationAsync("Data mahasiswa berhasil dihapus.", "Berhasil");
+
+            if (wasEditing)
+            {
+                ResetForm();
+            }
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected();
+            await _dialogs.ShowErrorAsync(
+                "Gagal menghapus data mahasiswa. Periksa koneksi MySQL lalu coba lagi.\n\n" + ex.Message,
+                "Kesalahan Database");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>
     /// Mengisi form dari item terpilih dan masuk mode edit.
     /// </summary>
     public void BeginEdit(Student? student)
@@ -559,6 +632,7 @@ public sealed class MainViewModel : BaseViewModel
     private void RaiseCommandCanExecuteChanged()
     {
         (SaveCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (DeleteCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (RefreshCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
