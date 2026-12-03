@@ -491,3 +491,6 @@ $RECYCLE.BIN/
 *.sqlite
 *.sqlite3
 
+
+# Local WPF app settings (may contain credentials)
+entryMahasiswa/appsettings.local.json
