@@ -1,47 +1,84 @@
-# Membuat UI Sederhana dari Sistem Registrasi Mahasiswa dengan Menggunakan WPF
+# Sistem Registrasi Mahasiswa — WPF MVVM + MySQL
 
-## Tata Cara Menjalankan Aplikasi
+Aplikasi desktop **Student Registration System** berbasis **WPF .NET 10** dengan pola **MVVM** dan penyimpanan data di **MySQL** melalui **MySqlConnector 2.6.2**.
 
-Aplikasi ini menggunakan **WPF .NET 8**, sehingga perlu dijalankan di Windows dengan .NET 8 SDK (atau Visual Studio 2022 dengan workload **.NET desktop development**).
+Versi ini merupakan pengembangan dari aplikasi WPF sederhana yang sebelumnya menyimpan data di memori. Seluruh logika CRUD, validasi, pencarian, dan status koneksi kini berada di view model; code-behind hanya menginisialisasi komponen dan memasang `DataContext`.
 
-### Menjalankan melalui terminal
+## Prasyarat
 
-1. Buka PowerShell atau terminal pada folder `entryMahasiswa`.
-2. Pastikan .NET 8 SDK terpasang dengan menjalankan `dotnet --version`.
-3. Pulihkan dependency dan jalankan aplikasi:
+- **.NET 10 SDK**.
+- **Windows** untuk menjalankan jendela WPF. Build dapat dilakukan di Linux dengan `EnableWindowsTargeting`, tetapi aplikasi tetap harus dijalankan di Windows.
+- **MySQL 8.x** (atau MariaDB yang kompatibel) untuk penyimpanan data.
+- Docker opsional, hanya untuk integration test MySQL terisolasi.
 
-   ```powershell
-   dotnet restore .\StudentRegistrationApp.csproj
-   dotnet run --project .\StudentRegistrationApp.csproj
+## Menyiapkan Database
+
+1. Jalankan skrip skema dari folder `entryMahasiswa`:
+
+   ```bash
+   mysql -u root -p < Database/schema.sql
    ```
 
-   Perintah tersebut juga dapat dijalankan dari folder induk menggunakan path `entryMahasiswa\StudentRegistrationApp.csproj`.
+   Skrip membuat database `student_management` dan tabel `students`:
 
-### Menjalankan melalui Visual Studio
+   ```sql
+   CREATE TABLE students (
+       id INT AUTO_INCREMENT PRIMARY KEY,
+       nim VARCHAR(32) NOT NULL UNIQUE,
+       nama VARCHAR(120) NOT NULL,
+       prodi VARCHAR(100) NOT NULL,
+       jenis_kelamin VARCHAR(20) NOT NULL,
+       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+   );
+   ```
 
-1. Buka `StudentRegistrationApp.csproj` menggunakan Visual Studio 2022 di Windows.
-2. Pastikan workload **.NET desktop development** sudah dipasang.
-3. Pilih konfigurasi `Debug` dan tekan **F5** (atau **Ctrl+F5** untuk menjalankan tanpa debugger).
+2. Sesuaikan connection string. Nilai default ada di `appsettings.json`:
 
-Data aplikasi disimpan di memori, sehingga akan dihapus saat aplikasi ditutup. Database belum digunakan karena soal menempatkan database sebagai pengembangan lanjutan.
+   ```json
+   {
+     "ConnectionStrings": {
+       "StudentDatabase": "Server=localhost;Port=3306;Database=student_management;User ID=root;Password=;"
+     }
+   }
+   ```
 
----
+3. Untuk kredensial lokal, salin `appsettings.example.json` menjadi `appsettings.local.json` lalu isi password. File tersebut sudah masuk `.gitignore` sehingga tidak ikut ter-commit.
 
-**Source Code Github (referensi format laporan):** https://github.com/andrawpt/fbp-course/tree/main/Exc-4
+4. Alternatif tanpa file: set environment variable `STUDENT_APP_CONNECTION_STRING`.
 
-## Gambaran Umum Sistem
+Urutan pembacaan konfigurasi di `Data/DatabaseConfig.cs`:
 
-Aplikasi ini merupakan aplikasi desktop registrasi mahasiswa berbasis WPF. Antarmuka dibuat menggunakan XAML, sedangkan validasi dan pengelolaan data ditangani oleh C#. Fitur yang tersedia:
+1. Environment variable `STUDENT_APP_CONNECTION_STRING`.
+2. `appsettings.local.json`.
+3. `appsettings.json`.
+4. Connection string default lokal.
 
-- Menambahkan dan menampilkan data mahasiswa.
-- Memvalidasi NIM, nama, program studi, dan jenis kelamin.
-- Mencegah NIM yang sama digunakan lebih dari satu kali.
-- Mencari data berdasarkan NIM, nama, program studi, atau jenis kelamin.
-- Memilih data mahasiswa untuk mengisi form dan memperbaruinya.
-- Menghapus data terpilih dengan konfirmasi.
-- Mereset form dan menampilkan jumlah mahasiswa.
+Jika MySQL belum berjalan, aplikasi tetap terbuka. Kartu **STATUS** menampilkan `MySQL belum terhubung` dan tombol **Muat Ulang** dapat dipakai setelah server hidup.
 
-Kontrol yang digunakan memenuhi kebutuhan soal, termasuk `TextBox`, `ComboBox`, `RadioButton`, `Button`, dan `ListBox`. Event utama yang digunakan adalah `Click`, `TextChanged`, dan `SelectionChanged`.
+## Menjalankan Aplikasi
+
+### Terminal (Windows)
+
+```powershell
+cd entryMahasiswa
+dotnet restore .\StudentRegistrationApp.csproj
+dotnet run --project .\StudentRegistrationApp.csproj
+```
+
+### Visual Studio 2022/2026 (Windows)
+
+1. Buka `entryMahasiswa/StudentRegistrationApp.csproj`.
+2. Pastikan workload **.NET desktop development** terpasang.
+3. Pilih `Debug`, lalu tekan **F5**.
+
+### Build dari Linux
+
+```bash
+dotnet build entryMahasiswa/StudentRegistrationApp.csproj
+```
+
+Proyek memakai `net10.0-windows`, `UseWPF`, dan `EnableWindowsTargeting` sehingga kompilasi XAML dapat diverifikasi di Linux. Jendela WPF tidak dapat dijalankan di Linux.
 
 ## Struktur Folder
 
@@ -49,80 +86,194 @@ Kontrol yang digunakan memenuhi kebutuhan soal, termasuk `TextBox`, `ComboBox`, 
 entryMahasiswa/
 ├── App.xaml
 ├── App.xaml.cs
+├── StudentRegistrationApp.csproj
+├── appsettings.json
+├── appsettings.example.json
+├── Database/
+│   └── schema.sql
+├── Data/
+│   ├── DatabaseConfig.cs
+│   ├── DatabaseHelper.cs
+│   └── IStudentRepository.cs
+├── Models/
+│   └── Student.cs
+├── Services/
+│   ├── IDialogService.cs
+│   └── WpfDialogService.cs
+├── ViewModels/
+│   ├── BaseViewModel.cs
+│   ├── MainViewModel.cs
+│   └── RelayCommand.cs
+├── Views/
+│   ├── MainWindow.xaml
+│   └── MainWindow.xaml.cs
 ├── LAPORAN.md
-├── Mahasiswa.cs
-├── MainWindow.xaml
-├── MainWindow.xaml.cs
-└── StudentRegistrationApp.csproj
+└── tests/
+    └── StudentRegistrationApp.Tests/
+        ├── StudentRegistrationApp.Tests.csproj
+        ├── BaseViewModelTests.cs
+        ├── DatabaseConfigTests.cs
+        ├── MainViewModelTests.cs
+        ├── RelayCommandTests.cs
+        ├── StudentTests.cs
+        ├── Fakes/
+        │   ├── FakeDialogService.cs
+        │   └── FakeStudentRepository.cs
+        └── Integration/
+            ├── MySqlFactAttribute.cs
+            ├── MySqlFixture.cs
+            └── MySqlIntegrationTests.cs
 ```
 
-## Penjelasan File
+## Penjelasan Komponen
 
-### 1. `StudentRegistrationApp.csproj`
+### `StudentRegistrationApp.csproj`
 
-File project mengatur aplikasi sebagai executable Windows dan mengaktifkan WPF. Target framework yang digunakan adalah `net8.0-windows`; `UseWPF` mengaktifkan kompilasi XAML serta referensi kontrol WPF. Nullable reference types dan implicit usings juga diaktifkan.
+- Target `net10.0-windows`, `UseWPF=true`, `Nullable`, dan `ImplicitUsings`.
+- `EnableWindowsTargeting=true` agar build lintas platform.
+- `DefaultItemExcludes` mengecualikan folder `tests` dari kompilasi aplikasi WPF.
+- `MySqlConnector` 2.6.2 untuk akses MySQL.
+- `appsettings.json` dan `appsettings.local.json` disalin ke direktori output.
 
-### 2. `App.xaml` dan `App.xaml.cs`
+### `App.xaml` dan `App.xaml.cs`
 
-`App.xaml` mendeklarasikan resource tampilan bersama seperti warna utama, warna latar, serta style dasar untuk `TextBox`, `ComboBox`, dan `Button`. Atribut `StartupUri="MainWindow.xaml"` menjadikan window utama sebagai tampilan pertama aplikasi.
+`StartupUri="Views/MainWindow.xaml"` membuka window utama. Resource global berisi warna dan style dasar untuk `TextBox`, `ComboBox`, dan `Button`. `App.xaml.cs` hanya berisi class `App` sebagai titik masuk aplikasi.
 
-`App.xaml.cs` berisi class aplikasi WPF (`App`), yang menjadi titik masuk siklus hidup aplikasi. Tidak diperlukan kode inisialisasi khusus karena konfigurasi awal sudah ditentukan di XAML.
+### `Models/Student.cs`
 
-### 3. `Mahasiswa.cs`
+Model data mahasiswa dengan properti `Id`, `Nim`, `Nama`, `Prodi`, dan `JenisKelamin`. Mewarisi `BaseViewModel` sehingga perubahan properti memberi notifikasi ke UI.
 
-Class `Mahasiswa` merupakan model data untuk satu mahasiswa. Properti `Nim`, `Nama`, `Prodi`, dan `JenisKelamin` menyimpan nilai dari form. Implementasi `INotifyPropertyChanged` memberi tahu antarmuka ketika properti berubah, sehingga perubahan data terpilih bisa langsung diperbarui pada daftar.
+- `Inisial` menghasilkan satu atau dua huruf untuk avatar.
+- `Detail` menggabungkan prodi dan jenis kelamin.
+- Perubahan `Nama`, `Prodi`, atau `JenisKelamin` juga memberi notifikasi untuk properti turunan.
 
-- `Inisial` menghasilkan inisial nama untuk avatar pada item daftar.
-- `Detail` menggabungkan program studi dan jenis kelamin untuk informasi sekunder.
+### `ViewModels/BaseViewModel.cs`
 
-### 4. `MainWindow.xaml`
+Implementasi `INotifyPropertyChanged` dengan `OnPropertyChanged` dan `SetProperty<T>`. `SetProperty` hanya memberi notifikasi bila nilai benar-benar berubah.
 
-File ini menyusun tampilan aplikasi: header, ringkasan jumlah mahasiswa, form input, kolom pencarian, dan daftar mahasiswa. Kontrol-kontrol diberi nama (`x:Name`) agar dapat diakses oleh kode C#.
+### `ViewModels/RelayCommand.cs`
 
-- **TextBox**: input NIM/nama serta kolom pencarian.
-- **ComboBox**: memilih program studi.
-- **RadioButton**: memilih jenis kelamin.
-- **Button**: simpan, perbarui, reset, dan hapus.
-- **ListBox**: menampilkan daftar mahasiswa dengan template item.
+Implementasi `ICommand` standar BCL dengan dukungan `Action<object?>`, `Func<object?, bool>?`, dan `RaiseCanExecuteChanged()`. Tidak memakai `CommandManager` WPF sehingga aman diuji di Linux.
 
-Atribut `Click`, `TextChanged`, dan `SelectionChanged` menghubungkan interaksi antarmuka dengan handler di `MainWindow.xaml.cs`.
+### `ViewModels/MainViewModel.cs`
 
-### 5. `MainWindow.xaml.cs`
+Pusat logika aplikasi:
 
-Window menyimpan data aktif dalam `ObservableCollection<Mahasiswa>`. Koleksi ini dihubungkan ke `ListBox` melalui `ICollectionView`, yang juga menyediakan filter pencarian.
+- State form: `Nim`, `Nama`, `Prodi`, `JenisKelamin`, `ValidationMessage`.
+- Pilihan `ProdiOptions` dan `GenderOptions`.
+- Koleksi `Students` (seluruh data) dan `FilteredStudents` (hasil pencarian).
+- Mode tambah/edit melalui `EditingId`, `IsEditMode`, dan `SubmitButtonText`.
+- Status koneksi `ConnectionStatus` dan `IsConnected`, jumlah `TotalStudents`, serta `IsBusy`.
+- Command: `SaveCommand`, `EditCommand`, `DeleteCommand`, `ResetCommand`, `RefreshCommand`.
+- Pemuatan awal berjalan asinkron dan menangani kegagalan koneksi tanpa membuat aplikasi berhenti.
 
-- `BtnSimpan_Click` memvalidasi form dan menambahkan mahasiswa baru. NIM duplikat ditolak.
-- `BtnPerbarui_Click` memperbarui mahasiswa yang dipilih, dengan validasi NIM duplikat.
-- `BtnHapus_Click` meminta konfirmasi sebelum menghapus data terpilih.
-- `BtnReset_Click` dan `ResetForm` mengosongkan form.
-- `TxtCari_TextChanged` memfilter data secara langsung berdasarkan NIM, nama, program studi, atau jenis kelamin.
-- `LstMahasiswa_SelectionChanged` memindahkan data yang dipilih ke form.
-- `TryReadForm` memeriksa bahwa semua input wajib sudah diisi.
-- `UpdateTotal` memperbarui jumlah mahasiswa di kartu ringkasan.
+Aturan penting:
+
+- Input di-`Trim()` sebelum divalidasi dan disimpan.
+- NIM maksimal 32 karakter, nama maksimal 120 karakter.
+- Prodi wajib salah satu dari empat pilihan; jenis kelamin wajib `Laki-laki` atau `Perempuan`.
+- Duplikat NIM dicek case-insensitive di memori, dengan pengecualian data yang sedang diedit.
+- Duplikat dari MySQL (`MySqlException` kode 1062) diubah menjadi pesan validasi yang ramah.
+- `UPDATE` dan `DELETE` selalu memakai `Id`, bukan `NIM`, sehingga NIM boleh diubah saat edit.
+- Jika `UPDATE`/`DELETE` memengaruhi 0 baris, pengguna diberi notifikasi dan daftar disinkronkan ulang.
+- Menghapus data yang sedang diedit otomatis mereset form.
+- Operasi database dilindungi `IsBusy`: command simpan, hapus, dan muat ulang nonaktif selama operasi berjalan, dan pemanggilan paralel diabaikan.
+- Refresh biasa dan sinkronisasi setelah data stale memakai helper pemuatan yang sama agar `IsBusy` tetap konsisten sampai operasi induk selesai.
+
+### `Services/IDialogService.cs` dan `Services/WpfDialogService.cs`
+
+`IDialogService` mengabstraksi dialog informasi, peringatan, error, dan konfirmasi. `WpfDialogService` mengimplementasikannya dengan `MessageBox`. View model hanya bergantung pada antarmuka sehingga dapat diuji tanpa WPF.
+
+### `Data/DatabaseHelper.cs`
+
+Implementasi `IStudentRepository` memakai `MySqlConnector`:
+
+- `TestConnectionAsync` menjalankan `SELECT 1`.
+- `GetAllAsync` membaca seluruh mahasiswa.
+- `InsertAsync` memakai parameter dan mengambil `LAST_INSERT_ID()`.
+- `UpdateAsync` dan `DeleteAsync` memakai primary key `id`.
+- Semua query memakai parameter (`@nim`, `@nama`, `@prodi`, `@jenis_kelamin`, `@id`) untuk mencegah SQL injection.
+
+### `Views/MainWindow.xaml` dan `Views/MainWindow.xaml.cs`
+
+Tampilan memakai **Data Binding** dan **Command Binding**:
+
+- Form terhubung ke properti view model.
+- Tombol simpan menampilkan teks dinamis `Tambahkan Data` atau `Simpan Perubahan`.
+- Tombol simpan tidak memakai `IsDefault`, sehingga menekan `Enter` di kotak pencarian tidak memicu penyimpanan.
+- Pencarian memakai `UpdateSourceTrigger=PropertyChanged` sehingga filter berjalan real-time.
+- `ListBox` memakai `HorizontalContentAlignment="Stretch"` agar item dan tombol aksi sejajar penuh.
+- Tombol **Perbarui** dan **Hapus** pada setiap item memakai `CommandParameter` berupa objek `Student`.
+- Code-behind hanya berisi `InitializeComponent()` dan pemasangan `MainViewModel` dengan `DatabaseHelper` serta `WpfDialogService`.
 
 ## Alur Penggunaan
 
-1. Isi NIM dan nama mahasiswa.
-2. Pilih program studi dan jenis kelamin.
-3. Tekan **Simpan Mahasiswa**. Data yang valid akan muncul pada daftar.
-4. Gunakan kolom pencarian untuk menyaring daftar.
-5. Pilih item dari daftar agar datanya dimuat ke form, lalu tekan **Perbarui** atau **Hapus Data Terpilih**.
-6. Tekan **Reset** untuk mengosongkan form.
+1. Isi NIM, nama, pilih prodi dan jenis kelamin.
+2. Tekan **Tambahkan Data**. Data disimpan ke MySQL dan muncul di daftar.
+3. Gunakan kolom pencarian untuk menyaring berdasarkan NIM, nama, prodi, atau jenis kelamin.
+4. Pilih item atau tekan **Perbarui** untuk memuat data ke form dan masuk mode edit.
+5. Ubah data lalu tekan **Simpan Perubahan**.
+6. Tekan **Hapus** dan konfirmasi untuk menghapus data.
+7. Tekan **Reset** untuk mengosongkan form dan kembali ke mode tambah.
+8. Tekan **Muat Ulang** untuk mengambil ulang data dari MySQL.
 
-## Pengujian yang Disarankan
+## Pengujian
 
-| Skenario | Hasil yang diharapkan |
+### Unit test
+
+Proyek `tests/StudentRegistrationApp.Tests` menargetkan `net10.0` dan mengompilasi file non-WPF dari aplikasi (`Models`, `ViewModels`, `Data`, `Services/IDialogService.cs`). Dengan begitu logika nyata dapat dijalankan di Linux.
+
+Cakupan unit test:
+
+- `Student`: inisial, detail, dan notifikasi properti turunan.
+- `BaseViewModel`: `SetProperty`, nilai sama, dan notifikasi manual.
+- `RelayCommand`: eksekusi, `CanExecute`, event, dan validasi argumen.
+- `DatabaseConfig`: prioritas environment variable, file lokal, file utama, default, JSON rusak, serta tipe JSON tidak sesuai (root array, `ConnectionStrings` null, nilai bukan string).
+- `MainViewModel`: seluruh validasi, trim, tambah, edit, ubah NIM sendiri, duplikat NIM, hapus ya/batal, reset, pencarian semua kolom, total saat filter aktif, error koneksi, pemulihan koneksi, data stale (0 baris), re-entrancy `IsBusy`, dan status `CanExecute` command.
+
+### Integration test MySQL
+
+Integration test memakai database MySQL sungguhan dari container sementara, menjalankan `Database/schema.sql`, lalu menguji:
+
+- `TestConnectionAsync`.
+- CRUD lengkap dan verifikasi data tersimpan.
+- Duplikat NIM menghasilkan `MySqlException` 1062.
+- `UPDATE`/`DELETE` untuk `Id` yang tidak ada mengembalikan 0 baris.
+- Jalur `MySqlException` 1062 di `MainViewModel` menjadi pesan validasi ramah.
+
+Tanpa environment variable, integration test otomatis **dilewati**. Untuk menjalankannya:
+
+```bash
+docker run -d --name student-mvvm-test \
+  -e MYSQL_ROOT_PASSWORD=testpass \
+  -e MYSQL_DATABASE=student_management \
+  -p 3307:3306 mysql:8.4
+
+STUDENT_APP_TEST_CONNECTION_STRING='Server=127.0.0.1;Port=3307;Database=student_management;User ID=root;Password=testpass;SslMode=None;AllowPublicKeyRetrieval=true' \
+  dotnet test entryMahasiswa/tests/StudentRegistrationApp.Tests/StudentRegistrationApp.Tests.csproj
+
+docker rm -f student-mvvm-test
+```
+
+Fixture membuat database dari skema, menjalankan seluruh test, lalu menghapus database uji. Container tetap harus dibersihkan secara manual seperti perintah terakhir.
+
+### Hasil verifikasi
+
+| Pemeriksaan | Hasil |
 | --- | --- |
-| Simpan tanpa mengisi NIM | Pesan validasi NIM muncul |
-| NIM terisi, nama kosong | Pesan validasi nama muncul |
-| Program studi atau jenis kelamin belum dipilih | Pesan validasi pilihan muncul |
-| Simpan seluruh input valid | Data muncul di daftar dan total bertambah |
-| Simpan NIM yang sudah terdaftar | Data ditolak dan pesan NIM duplikat muncul |
-| Cari sebagian NIM atau nama | Daftar menampilkan data yang cocok |
-| Pilih data, ubah nilai, lalu perbarui | Data daftar berubah |
-| Pilih data lalu hapus dan jawab Ya | Data dihapus dan total berkurang |
-| Tekan Reset | Seluruh input kembali kosong |
+| `dotnet build entryMahasiswa/StudentRegistrationApp.csproj` | Berhasil, 0 warning, 0 error |
+| Unit test tanpa MySQL | 58 lulus, 5 integration test dilewati |
+| Unit + integration test dengan MySQL 8.4 | **63 lulus, 0 gagal, 0 dilewati** |
+
+## Catatan Windows
+
+- Build dan test di atas dijalankan di Linux dengan .NET 10 SDK dan MySQL 8.4 dalam Docker.
+- Yang belum dapat diverifikasi di Linux: tampilan jendela WPF, perilaku fokus, dan interaksi `MessageBox` secara langsung. Pemeriksaan tersebut perlu dilakukan di Windows.
+- Pastikan MySQL berjalan sebelum membuka aplikasi, atau gunakan tombol **Muat Ulang** setelah server hidup.
+- Jika port 3306 sudah dipakai, ubah `Port` pada connection string.
 
 ## Batasan
 
-Data saat ini hanya tersimpan selama aplikasi berjalan. Pengembangan berikutnya dapat menambahkan persistensi SQLite/SQL Server, serta field tanggal lahir, alamat, dan nomor telepon seperti tantangan pada soal.
+- Aplikasi belum memiliki autentikasi pengguna.
+- Belum ada pagination; seluruh data dimuat ke memori. Untuk jumlah data sangat besar, query perlu ditambah paging dan pencarian di sisi database.
+- Skema belum memiliki foreign key karena satu tabel mahasiswa masih berdiri sendiri.

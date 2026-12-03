@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="**/*.cs" Exclude="bin/**;obj/**" />
+    <Compile Include="../../Models/**/*.cs" Link="Source/Models/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../ViewModels/**/*.cs" Link="Source/ViewModels/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Data/**/*.cs" Link="Source/Data/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Services/IDialogService.cs" Link="Source/Services/IDialogService.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../Database/schema.sql" Link="Database/schema.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
