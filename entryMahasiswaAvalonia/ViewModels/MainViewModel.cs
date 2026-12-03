@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using MySqlConnector;
 using StudentRegistrationApp.Data;
 using StudentRegistrationApp.Models;
 using StudentRegistrationApp.Services;
@@ -52,6 +53,7 @@ public sealed class MainViewModel : BaseViewModel
         ProdiOptions = ProdiValues;
         GenderOptions = GenderValues;
 
+        SaveCommand = new RelayCommand(_ => _ = SaveAsync(), _ => !IsBusy);
         EditCommand = new RelayCommand(parameter => BeginEdit(parameter as Student), parameter => parameter is Student);
         ResetCommand = new RelayCommand(_ => ResetForm());
         RefreshCommand = new RelayCommand(_ => _ = RefreshAsync(), _ => !IsBusy);
@@ -71,6 +73,8 @@ public sealed class MainViewModel : BaseViewModel
     public IReadOnlyList<string> ProdiOptions { get; }
 
     public IReadOnlyList<string> GenderOptions { get; }
+
+    public ICommand SaveCommand { get; }
 
     public ICommand EditCommand { get; }
 
@@ -277,6 +281,114 @@ public sealed class MainViewModel : BaseViewModel
     }
 
     /// <summary>
+    /// Menyimpan data baru atau perubahan data yang sedang diedit.
+    /// </summary>
+    public async Task SaveAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            var nim = (Nim ?? string.Empty).Trim();
+            var nama = (Nama ?? string.Empty).Trim();
+            var prodi = (Prodi ?? string.Empty).Trim();
+            var jenisKelamin = (JenisKelamin ?? string.Empty).Trim();
+
+            Nim = nim;
+            Nama = nama;
+            Prodi = prodi;
+            JenisKelamin = jenisKelamin;
+
+            var validation = ValidateInput(nim, nama, prodi, jenisKelamin);
+            if (validation is not null)
+            {
+                await ShowValidationAsync(validation);
+                return;
+            }
+
+            var duplicate = Students.Any(student =>
+                student.Id != (EditingId ?? 0) &&
+                string.Equals(student.Nim.Trim(), nim, StringComparison.OrdinalIgnoreCase));
+
+            if (duplicate)
+            {
+                await ShowValidationAsync("NIM tersebut sudah terdaftar. Gunakan NIM lain.");
+                return;
+            }
+
+            if (IsEditMode)
+            {
+                var student = new Student
+                {
+                    Id = EditingId!.Value,
+                    Nim = nim,
+                    Nama = nama,
+                    Prodi = prodi,
+                    JenisKelamin = jenisKelamin
+                };
+
+                var affected = await _repository.UpdateAsync(student);
+
+                if (affected == 0)
+                {
+                    await _dialogs.ShowWarningAsync(
+                        "Data mahasiswa tidak ditemukan di database, mungkin sudah dihapus. " +
+                        "Daftar akan disinkronkan ulang.",
+                        "Data Tidak Ditemukan");
+
+                    RemoveStudent(student.Id);
+                    await LoadStudentsCoreAsync(showError: false);
+                    ResetForm();
+                    return;
+                }
+
+                ApplyStudentChange(student);
+                MarkConnected();
+                await _dialogs.ShowInformationAsync("Data mahasiswa berhasil diperbarui.", "Berhasil");
+                ResetForm();
+            }
+            else
+            {
+                var student = new Student
+                {
+                    Nim = nim,
+                    Nama = nama,
+                    Prodi = prodi,
+                    JenisKelamin = jenisKelamin
+                };
+
+                student.Id = await _repository.InsertAsync(student);
+                Students.Insert(0, student);
+                ApplyFilter();
+                OnPropertyChanged(nameof(TotalStudents));
+                MarkConnected();
+                await _dialogs.ShowInformationAsync("Data mahasiswa berhasil disimpan.", "Berhasil");
+                ResetForm();
+            }
+        }
+        catch (MySqlException ex) when (ex.Number == 1062)
+        {
+            await ShowValidationAsync("NIM tersebut sudah terdaftar. Gunakan NIM lain.");
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected();
+            await _dialogs.ShowErrorAsync(
+                "Gagal menyimpan data mahasiswa. Periksa koneksi MySQL lalu coba lagi.\n\n" + ex.Message,
+                "Kesalahan Database");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>
     /// Mengisi form dari item terpilih dan masuk mode edit.
     /// </summary>
     public void BeginEdit(Student? student)
@@ -312,6 +424,45 @@ public sealed class MainViewModel : BaseViewModel
         JenisKelamin = student.JenisKelamin;
         EditingId = student.Id;
         ValidationMessage = string.Empty;
+    }
+
+    private void ApplyStudentChange(Student updated)
+    {
+        var existing = Students.FirstOrDefault(student => student.Id == updated.Id);
+
+        if (existing is null)
+        {
+            Students.Insert(0, updated);
+        }
+        else
+        {
+            existing.Nim = updated.Nim;
+            existing.Nama = updated.Nama;
+            existing.Prodi = updated.Prodi;
+            existing.JenisKelamin = updated.JenisKelamin;
+        }
+
+        ApplyFilter();
+        OnPropertyChanged(nameof(TotalStudents));
+    }
+
+    private void RemoveStudent(int id)
+    {
+        var existing = Students.FirstOrDefault(student => student.Id == id);
+
+        if (existing is not null)
+        {
+            Students.Remove(existing);
+        }
+
+        var filtered = FilteredStudents.FirstOrDefault(student => student.Id == id);
+
+        if (filtered is not null)
+        {
+            FilteredStudents.Remove(filtered);
+        }
+
+        OnPropertyChanged(nameof(TotalStudents));
     }
 
     private void ReplaceStudents(IReadOnlyList<Student> students)
@@ -354,8 +505,60 @@ public sealed class MainViewModel : BaseViewModel
                student.JenisKelamin.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static string? ValidateInput(string nim, string nama, string prodi, string jenisKelamin)
+    {
+        if (string.IsNullOrWhiteSpace(nim))
+        {
+            return "NIM wajib diisi.";
+        }
+
+        if (nim.Length > 32)
+        {
+            return "NIM maksimal 32 karakter.";
+        }
+
+        if (string.IsNullOrWhiteSpace(nama))
+        {
+            return "Nama mahasiswa wajib diisi.";
+        }
+
+        if (nama.Length > 120)
+        {
+            return "Nama mahasiswa maksimal 120 karakter.";
+        }
+
+        if (string.IsNullOrWhiteSpace(prodi))
+        {
+            return "Pilih program studi terlebih dahulu.";
+        }
+
+        if (!ProdiValues.Contains(prodi, StringComparer.Ordinal))
+        {
+            return "Program studi tidak valid.";
+        }
+
+        if (string.IsNullOrWhiteSpace(jenisKelamin))
+        {
+            return "Pilih jenis kelamin.";
+        }
+
+        if (!GenderValues.Contains(jenisKelamin, StringComparer.Ordinal))
+        {
+            return "Jenis kelamin tidak valid.";
+        }
+
+        return null;
+    }
+
+    private Task ShowValidationAsync(string message)
+    {
+        ValidationMessage = message;
+        return _dialogs.ShowWarningAsync(message, "Validasi");
+    }
+
     private void RaiseCommandCanExecuteChanged()
     {
+        (SaveCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (RefreshCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
