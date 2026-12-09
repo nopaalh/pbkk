@@ -1,0 +1,130 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StudentRegistrationApp.ViewModels"
+        xmlns:models="using:StudentRegistrationApp.Models"
+        x:Class="StudentRegistrationApp.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        x:Name="RegistrationWindow"
+        Title="Registrasi Mahasiswa"
+        Width="1040" Height="680" MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen"
+        Background="#F3F5F8">
+    <Window.Styles>
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="#DCE2EB" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="20" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#526176" />
+        </Style>
+        <Style Selector="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*" RowSpacing="20" Margin="24">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="Registrasi Mahasiswa" FontSize="28" FontWeight="Bold" />
+                <TextBlock Classes="muted"
+                           Text="{Binding TotalStudents, StringFormat='{}{0} mahasiswa terdaftar'}" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Classes="muted"
+                       Text="{Binding ConnectionStatus}" />
+            <Button Grid.Column="2" Content="Muat Ulang" VerticalAlignment="Center"
+                    Command="{Binding RefreshCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="0.85*,1.15*" ColumnSpacing="16">
+            <Border Classes="panel">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="16" IsEnabled="{Binding !IsBusy}">
+                        <TextBlock Classes="section" Text="Form Mahasiswa" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="NIM" />
+                            <TextBox x:Name="NimInput" AutomationProperties.Name="NIM"
+                                     MaxLength="32" Text="{Binding Nim, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Nama Mahasiswa" />
+                            <TextBox x:Name="NamaInput" AutomationProperties.Name="Nama Mahasiswa"
+                                     MaxLength="120" Text="{Binding Nama, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Program Studi" />
+                            <ComboBox x:Name="ProdiInput" AutomationProperties.Name="Program Studi"
+                                      HorizontalAlignment="Stretch" PlaceholderText="Pilih program studi"
+                                      ItemsSource="{Binding ProdiOptions}" SelectedItem="{Binding Prodi, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Jenis Kelamin" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <RadioButton Content="Laki-laki" GroupName="JenisKelamin"
+                                             IsChecked="{Binding IsLakiLaki, Mode=TwoWay}" />
+                                <RadioButton Content="Perempuan" GroupName="JenisKelamin"
+                                             IsChecked="{Binding IsPerempuan, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ValidationMessage}" Foreground="#A5241A"
+                                   IsVisible="{Binding !!ValidationMessage}" TextWrapping="Wrap" />
+                        <WrapPanel>
+                            <Button Classes="accent" Content="{Binding SubmitButtonText}"
+                                    Command="{Binding SaveCommand}" Margin="0,0,8,8" />
+                            <Button Content="Reset" Command="{Binding ResetCommand}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <Border Grid.Column="1" Classes="panel">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+                    <TextBlock Classes="section" Text="Daftar Mahasiswa" />
+                    <TextBox Grid.Row="1" x:Name="SearchInput" AutomationProperties.Name="Cari mahasiswa"
+                             PlaceholderText="Cari NIM, nama, prodi, atau jenis kelamin"
+                             Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <ListBox Grid.Row="2" x:Name="StudentList" AutomationProperties.Name="Daftar Mahasiswa"
+                             Background="Transparent" IsEnabled="{Binding !IsBusy}"
+                             ItemsSource="{Binding FilteredStudents}"
+                             SelectedItem="{Binding SelectedStudent, Mode=TwoWay}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Student">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Nama}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="muted" Text="{Binding Nim, StringFormat='NIM {0}'}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                                VerticalAlignment="Center">
+                                        <Button Content="Perbarui"
+                                                Command="{Binding #RegistrationWindow.DataContext.EditCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="Hapus" Foreground="#A5241A"
+                                                Command="{Binding #RegistrationWindow.DataContext.DeleteCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="2" Classes="muted" Text="Tidak ada data mahasiswa untuk ditampilkan."
+                               IsVisible="{Binding !FilteredStudents.Count}" IsHitTestVisible="False"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
